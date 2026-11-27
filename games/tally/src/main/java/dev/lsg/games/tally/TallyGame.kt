@@ -115,7 +115,7 @@ class TallyGame : Game {
     }
 
     override fun step(dt: Float, input: InputState) {
-        timeLeft -= dt * (1 + cleared * 0.04f) // the clock speeds up as you progress
+        timeLeft -= dt * (1 + cleared * 0.025f) // the clock speeds up as you progress
         if (timeLeft <= 0f) { timeLeft = 0f; status = Status.OVER; fx.vibrate(80); fx.shake(3f); return }
 
         val down = input.touching && !wasTouching
@@ -166,7 +166,7 @@ class TallyGame : Game {
         val l = layout()
         val n = sel.size
         val pts = n * n
-        score += pts; timeLeft += 0.5f + n * 0.45f; cleared++; hitFlash = 1f
+        score += pts; timeLeft += 0.8f + n * 0.5f; cleared++; hitFlash = 1f
         for (i in sel) {
             juice.burst(l.ox + (i % cols + 0.5f) * l.cs, l.oy + (i / cols + 0.5f) * l.cs, hsl(40f + value(i) * 25f, 85f, 65f), 8, 70f, 2.5f)
             tiles[i] = null
@@ -244,8 +244,8 @@ class TallyGame : Game {
     }
 
     companion object {
-        const val TIME0 = 30f
-        const val CLOCK_MAX = 45f
+        const val TIME0 = 45f
+        const val CLOCK_MAX = 60f
         /** How common each digit is (small ones more so). Index 0 unused. */
         private val WEIGHTS = intArrayOf(0, 14, 14, 13, 12, 12, 10, 9, 8, 8)
         val info = GameInfo("tally", "Tally", "Chain neighbours that add up to the target.") { TallyGame() }

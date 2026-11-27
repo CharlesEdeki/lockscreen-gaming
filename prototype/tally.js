@@ -6,8 +6,8 @@
  * n²) and adds time; going over costs a second. New tiles fall in from above. The clock speeds up as you go.
  */
 class TallyGame {
-  static TIME0 = 30;
-  static CLOCK_MAX = 45;
+  static TIME0 = 45;
+  static CLOCK_MAX = 60;
   static WEIGHTS = [0, 14, 14, 13, 12, 12, 10, 9, 8, 8]; // how common each digit is (small ones more so)
   score = 0; status = Status.PLAYING;
 
@@ -80,7 +80,7 @@ class TallyGame {
   }
 
   step(dt, input) {
-    this.timeLeft -= dt * (1 + this.cleared * 0.04); // the clock speeds up as you progress
+    this.timeLeft -= dt * (1 + this.cleared * 0.025); // the clock speeds up as you progress
     if (this.timeLeft <= 0) { this.timeLeft = 0; this.status = Status.OVER; this.fx.vibrate(80); this.fx.shake(3); return; }
 
     const down = input.touching && !this.wasTouching, held = input.touching && this.wasTouching;
@@ -117,7 +117,7 @@ class TallyGame {
   }
 
   clearChain() {
-    const { cs, ox, oy } = this.layout(), n = this.sel.length, pts = n * n, bonus = 0.5 + n * 0.45;
+    const { cs, ox, oy } = this.layout(), n = this.sel.length, pts = n * n, bonus = 0.8 + n * 0.5;
     this.score += pts; this.timeLeft += bonus; this.cleared++; this.hitFlash = 1;
     for (const i of this.sel) {
       this.juice.burst(ox + (i % this.cols + 0.5) * cs, oy + (Math.floor(i / this.cols) + 0.5) * cs, hsl(40 + this.tiles[i].v * 25, 85, 65), 8, 70, 2.5);

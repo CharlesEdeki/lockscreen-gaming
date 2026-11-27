@@ -153,7 +153,7 @@ class CircuitGame : Game {
         val l = layout()
         val n = cols * rows
         val gained = 10 + n / 2
-        val bonus = 6 + n / 5
+        val bonus = 8 + n / 4
         score += gained; timeLeft += bonus
         solvedT = 0.9f; flash = 1f
         for (k in 0 until n) if (Integer.bitCount(sol[k]) == 1 && k != source) {
@@ -221,8 +221,8 @@ class CircuitGame : Game {
     }
 
     companion object {
-        const val TIME0 = 40f     // seconds on the clock at the start
-        const val CLOCK_MAX = 60f // the timer bar's full scale
+        const val TIME0 = 60f     // seconds on the clock at the start
+        const val CLOCK_MAX = 90f // the timer bar's full scale
         const val N = 1; const val E = 2; const val S = 4; const val W = 8
         private val DIRS = listOf(Triple(N, 0, -1), Triple(E, 1, 0), Triple(S, 0, 1), Triple(W, -1, 0))
         fun opp(d: Int) = when (d) { N -> S; E -> W; S -> N; else -> E }

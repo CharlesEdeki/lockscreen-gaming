@@ -13,8 +13,8 @@ const rotCW = (m) => ((m << 1) | (m >> 3)) & 15;
 const bits = (m) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1) + ((m >> 3) & 1);
 
 class CircuitGame {
-  static TIME0 = 40;      // seconds on the clock at the start
-  static CLOCK_MAX = 60;  // the timer bar's full scale
+  static TIME0 = 60;      // seconds on the clock at the start
+  static CLOCK_MAX = 90;  // the timer bar's full scale
   score = 0; status = Status.PLAYING;
 
   reset(seed) {
@@ -109,7 +109,7 @@ class CircuitGame {
     this.litBefore = lit;
 
     if (this.powered.every(Boolean)) {
-      const n = this.cols * this.rows, gained = 10 + Math.floor(n / 2), bonus = 6 + Math.floor(n / 5);
+      const n = this.cols * this.rows, gained = 10 + Math.floor(n / 2), bonus = 8 + Math.floor(n / 4);
       this.score += gained; this.timeLeft += bonus;
       this.solvedT = 0.9; this.flash = 1;
       for (let k = 0; k < n; k++) if (bits(this.sol[k]) === 1 && k !== this.source) {
