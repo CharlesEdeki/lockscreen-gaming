@@ -7,8 +7,12 @@ import kotlin.random.Random
 class SnakeGame : Game {
     override var score = 0; private set
     override var status = Status.PLAYING; private set
+    override var fx: Fx = Fx.NONE
 
-    private val body = ArrayDeque<Int>() // head is last; cell = y * COLS + x
+    // Grid fills the screen at the start of a round; it stays fixed (and centred) if the screen changes mid-round.
+    var cols = 12; private set
+    var rows = 21; private set
+    private val body = ArrayDeque<Int>() // head is last; cell = y * cols + x
     private var dx = 1
     private var dy = 0
     private var food = 0
@@ -16,10 +20,11 @@ class SnakeGame : Game {
     private var rng = Random(0)
 
     override fun reset(seed: Long) {
+        cols = (Screen.W / CELL).toInt(); rows = (Screen.H / CELL).toInt()
         rng = Random(seed)
         body.clear()
-        val cy = ROWS / 2
-        for (x in 3..5) body.addLast(cy * COLS + x)
+        val cy = rows / 2
+        for (x in 3..5) body.addLast(cy * cols + x)
         dx = 1; dy = 0; score = 0; timer = 0f
         status = Status.PLAYING
         placeFood()
@@ -35,37 +40,40 @@ class SnakeGame : Game {
         timer -= interval
 
         val head = body.last()
-        val nx = head % COLS + dx
-        val ny = head / COLS + dy
-        if (nx !in 0 until COLS || ny !in 0 until ROWS) { status = Status.OVER; return }
-        val next = ny * COLS + nx
+        val nx = head % cols + dx
+        val ny = head / cols + dy
+        if (nx !in 0 until cols || ny !in 0 until rows) { end(); return }
+        val next = ny * cols + nx
         val growing = next == food
         // The tail cell frees up this tick unless we are growing.
-        if (body.contains(next) && !(next == body.first() && !growing)) { status = Status.OVER; return }
+        if (body.contains(next) && !(next == body.first() && !growing)) { end(); return }
 
         body.addLast(next)
-        if (growing) { score++; placeFood() } else body.removeFirst()
+        if (growing) { score++; placeFood(); fx.vibrate(10) } else body.removeFirst()
     }
 
+    private fun end() { status = Status.OVER; fx.vibrate(60) }
+
     private fun placeFood() {
-        val free = (0 until COLS * ROWS).filter { it !in body }
+        val free = (0 until cols * rows).filter { it !in body }
         if (free.isEmpty()) { status = Status.OVER; return }
         food = free[rng.nextInt(free.size)]
     }
 
     override fun render(c: Canvas2D) {
+        val ox = (Screen.W - cols * CELL) / 2
+        val oy = (Screen.H - rows * CELL) / 2
         c.clear(Palette.BG)
-        c.rect((food % COLS) * CELL + 3f, (food / COLS) * CELL + 3f, CELL - 6f, CELL - 6f, Palette.GOLD)
+        c.rect(ox, oy, cols * CELL, rows * CELL, Palette.DIM, 0.25f)
+        c.rect(ox + (food % cols) * CELL + 3f, oy + (food / cols) * CELL + 3f, CELL - 6f, CELL - 6f, Palette.GOLD)
         for ((i, cell) in body.withIndex()) {
             val color = if (i == body.size - 1) Palette.FG else Palette.ACCENT
-            c.rect((cell % COLS) * CELL + 1f, (cell / COLS) * CELL + 1f, CELL - 2f, CELL - 2f, color)
+            c.rect(ox + (cell % cols) * CELL + 1f, oy + (cell / cols) * CELL + 1f, CELL - 2f, CELL - 2f, color)
         }
     }
 
     companion object {
-        const val COLS = 12
-        const val ROWS = 21
         const val CELL = 15f
-        val info = GameInfo("snake", "Snake") { SnakeGame() }
+        val info = GameInfo("snake", "Snake", "Swipe to turn.", classic = true) { SnakeGame() }
     }
 }

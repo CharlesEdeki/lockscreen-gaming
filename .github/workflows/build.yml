@@ -23,7 +23,7 @@ jobs:
 
       # The ubuntu runner image already ships the Android SDK (ANDROID_HOME is set).
       - name: Unit tests (engine + games)
-        run: gradle :core:engine:test :games:snake:test :games:bricks:test :games:dodge:test
+        run: gradle :core:engine:test :games:stack:test :games:hop:test :games:dash:test :games:starfighter:test :games:circuit:test :games:tally:test :games:putt:test :games:snake:test :games:bricks:test :games:dodge:test
 
       - name: Build debug APK
         run: gradle :app:assembleDebug

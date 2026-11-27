@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
-import dev.lsg.engine.GameRunner
 
 /** Shown over the keyguard. Picks a random game (never the same one twice in a row) each launch. */
 class LockGameActivity : Activity() {
@@ -25,7 +24,7 @@ class LockGameActivity : Activity() {
         val info = LockScreenGames.catalog.pickRandom(excludeId = prefs.getString(KEY_LAST, null))
         prefs.edit().putString(KEY_LAST, info.id).apply()
 
-        val gameView = GameView(this, GameRunner(info.create()))
+        val gameView = GameView(this, info)
         view = gameView
 
         val unlock = Button(this).apply {

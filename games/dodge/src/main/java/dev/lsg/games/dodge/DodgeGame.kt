@@ -1,12 +1,16 @@
 package dev.lsg.games.dodge
 
 import dev.lsg.engine.*
+import kotlin.math.max
+import kotlin.math.pow
 import kotlin.random.Random
 
 class DodgeGame : Game {
     override val score: Int get() = (survived * 10f).toInt()
     override var status = Status.PLAYING; private set
+    override var fx: Fx = Fx.NONE
 
+    private val playerY get() = Screen.H - 30f
     private var survived = 0f
     private var playerX = Screen.W / 2
     private var spawnTimer = 0f
@@ -32,16 +36,18 @@ class DodgeGame : Game {
         spawnTimer -= dt
         if (spawnTimer <= 0f) {
             spawn()
-            spawnTimer = (0.55f - survived * 0.006f).coerceAtLeast(0.18f)
+            // Wider screens get proportionally more hazards.
+            spawnTimer = (0.55f - survived * 0.006f).coerceAtLeast(0.18f) * (180f / Screen.W)
         }
 
         val left = playerX - SIZE / 2
+        val py = playerY
         for (i in 0 until MAX) {
             if (!live[i]) continue
             hy[i] += hv[i] * dt
             if (hy[i] > Screen.H) { live[i] = false; continue }
-            if (hy[i] + SIZE > PLAYER_Y && hy[i] < PLAYER_Y + SIZE && hx[i] + hw[i] > left && hx[i] < left + SIZE) {
-                status = Status.OVER; return
+            if (hy[i] + SIZE > py && hy[i] < py + SIZE && hx[i] + hw[i] > left && hx[i] < left + SIZE) {
+                status = Status.OVER; fx.vibrate(60); return
             }
         }
     }
@@ -51,20 +57,19 @@ class DodgeGame : Game {
         if (i < 0) return
         val w = 12f + rng.nextFloat() * 22f
         hw[i] = w; hx[i] = rng.nextFloat() * (Screen.W - w); hy[i] = -SIZE
-        hv[i] = 90f + survived * 3f + rng.nextFloat() * 40f
+        hv[i] = (90f + survived * 3f + rng.nextFloat() * 40f) * max(1f, Screen.H / 320f).pow(0.5f)
         live[i] = true
     }
 
     override fun render(c: Canvas2D) {
         c.clear(Palette.BG)
         for (i in 0 until MAX) if (live[i]) c.rect(hx[i], hy[i], hw[i], SIZE, Palette.WARN)
-        c.rect(playerX - SIZE / 2, PLAYER_Y, SIZE, SIZE, Palette.ACCENT)
+        c.rect(playerX - SIZE / 2, playerY, SIZE, SIZE, Palette.ACCENT)
     }
 
     companion object {
-        const val MAX = 32
+        const val MAX = 64
         const val SIZE = 12f
-        const val PLAYER_Y = 290f
-        val info = GameInfo("dodge", "Dodge") { DodgeGame() }
+        val info = GameInfo("dodge", "Dodge", "Drag to dodge.", classic = true) { DodgeGame() }
     }
 }

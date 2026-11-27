@@ -6,17 +6,40 @@ Plays a random retro mini-game over your Android lock screen when the screen tur
 
 | Module | Type | Purpose |
 |---|---|---|
-| `core:engine` | pure Kotlin/JVM | `Game` interface, fixed-timestep `GameRunner`, gestures, `GameCatalog` |
+| `core:engine` | pure Kotlin/JVM | `Game` interface, fixed-timestep `GameRunner`, gestures, `GameCatalog`, `Juice` particles, adaptive `Screen` |
 | `games:*` | pure Kotlin/JVM | One module per game; no Android dependencies, unit-tested on the JVM |
 | `feature:lockscreen` | Android library | `GameView` renderer, `LockGameActivity`, `ScreenWatchService` |
 | `app` | Android app | Setup screen and the catalog wiring (`ArcadeApp`) |
+| `prototype/` | plain HTML/JS | Browser copy of the engine and every game, for playing and tuning while building |
+
+## Games
+
+In the random rotation: **Stack** (tap to drop), **Hop** (tap to leap between orbits), **Dash** (tap to strike),
+**Starfighter** (drag-to-fly shooter), **Circuit** (rotate tiles to power every lamp), **Tally** (chain digits to
+hit a target), **Putt** (slingshot mini-golf). Classic, playable but not in the rotation: Snake, Bricks, Dodge.
+
+Every game starts frozen behind a "tap to start" screen, shows its score, and ends on a result screen with the
+best score (stored per game on the phone). The game area is at least 180 x 320 units and stretches to fill
+any screen shape, so games read `Screen.W` / `Screen.H` every frame.
 
 ## Add a game (about 5 minutes)
 
-1. Copy `games/dodge` to `games/<name>`, rename the package and class.
-2. Implement `Game` (draw with `Canvas2D.rect`, read `InputState`). The virtual screen is 180x320.
-3. Add `include(":games:<name>")` to `settings.gradle.kts` and `implementation(project(":games:<name>"))` to `app/build.gradle.kts`.
-4. Add `<Name>Game.info` to the list in `ArcadeApp.kt`.
+1. Copy `games/dash` to `games/<name>`, rename the package and class.
+2. Implement `Game`: draw with `Canvas2D` (rect, circle, ring, line, poly, text, push/pop), read `InputState`,
+   call `fx.shake` / `fx.vibrate` for game feel, and use `Juice` for particles. Read `Screen.W` / `Screen.H`
+   every frame (at least 180 x 320, larger on most devices).
+3. Add the module to `settings.gradle.kts`, `app/build.gradle.kts` and the test step in `.github/workflows/build.yml`.
+4. Add `<Name>Game.info` (id, title, one-line hint) to the list in `ArcadeApp.kt`.
+5. Optionally add a browser copy to `prototype/` to tune it quickly.
+
+## Try the games in a browser
+
+```
+python -m http.server 5173 --directory prototype
+```
+
+Open http://127.0.0.1:5173. "Screen on" wakes the fake phone with a random game; the panel picks a game or a
+device shape (or drag the phone's corner). The prototype mirrors the Kotlin code by hand, so keep the two in sync.
 
 ## Build without installing anything (GitHub Actions)
 
@@ -30,7 +53,7 @@ Needs the Android SDK (Android Studio installs it) and JDK 17+.
 
 ```
 gradle wrapper          # once, to generate ./gradlew
-./gradlew :core:engine:test :games:snake:test :games:bricks:test :games:dodge:test   # JVM-only, fast
+./gradlew :core:engine:test :games:stack:test :games:hop:test :games:dash:test :games:starfighter:test \n  :games:circuit:test :games:tally:test :games:putt:test :games:snake:test :games:bricks:test :games:dodge:test   # JVM-only, fast
 ./gradlew :app:installDebug
 ```
 

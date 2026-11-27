@@ -33,6 +33,13 @@ dependencies {
     implementation(project(":core:engine"))
     implementation(project(":feature:lockscreen"))
     // Each game is its own module; remove a line to drop a game from the build.
+    implementation(project(":games:stack"))
+    implementation(project(":games:hop"))
+    implementation(project(":games:dash"))
+    implementation(project(":games:starfighter"))
+    implementation(project(":games:circuit"))
+    implementation(project(":games:tally"))
+    implementation(project(":games:putt"))
     implementation(project(":games:snake"))
     implementation(project(":games:bricks"))
     implementation(project(":games:dodge"))

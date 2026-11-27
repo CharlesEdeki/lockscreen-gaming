@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock Arcade – browser prototype</title>
+<!--
+  Browser port of the Kotlin engine and games, for trying gameplay while building.
+  Mirrors: core/engine (Screen, InputState, GameRunner, GestureTracker, GameCatalog),
+           games/snake, games/bricks, games/dodge, feature/lockscreen (GameView, LockGameActivity flow).
+  Keep constants in sync with the Kotlin sources when you tune a game.
+  Differences: seeded RNG is mulberry32, not kotlin.random.Random, so a given seed plays out
+  differently than on the phone (determinism per seed still holds).
+-->
+<style>
+  :root { color-scheme: dark; --bg:#05070d; --panel:#111726; --line:#2A3350; --fg:#E8EEF9; --dim:#8a96b3; --accent:#39D98A; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg);
+         font:14px/1.4 system-ui, sans-serif; display:flex; gap:32px; justify-content:center; align-items:center; padding:24px; flex-wrap:wrap; }
+  .phone { width:320px; height:693px; background:#000; border-radius:32px; border:10px solid #1b2133; flex:none;
+           position:relative; overflow:hidden; box-shadow:0 20px 60px #0008; touch-action:none; user-select:none;
+           resize:both; min-width:140px; min-height:140px; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .lock { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+          background:radial-gradient(circle at 50% 30%, #1a2340, #000 70%); }
+  .lock .time { font-size:64px; font-weight:200; letter-spacing:-2px; }
+  .lock .date { color:var(--dim); }
+  .lock .hint { position:absolute; bottom:28px; color:var(--dim); font-size:12px; }
+  .off { position:absolute; inset:0; background:#000; display:flex; align-items:center; justify-content:center; color:#333; font-size:12px; }
+  .unlock { position:absolute; top:8px; right:8px; padding:8px 14px; border-radius:4px; border:0;
+            background:#d6d7d7; color:#000; font:500 13px system-ui; text-transform:uppercase; cursor:pointer; }
+  .hidden { display:none !important; }
+  .panel { width:300px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; display:flex; flex-direction:column; gap:14px; }
+  .panel h1 { font-size:16px; margin:0; }
+  .panel p { margin:0; color:var(--dim); font-size:13px; }
+  label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--dim); }
+  select, button.act { font:inherit; color:var(--fg); background:#0b0f1a; border:1px solid var(--line); border-radius:8px; padding:8px 10px; }
+  button.act { cursor:pointer; text-align:left; }
+  button.act:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#04140c; border-color:var(--accent); font-weight:600; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font:12px ui-monospace, monospace; }
+  dt { color:var(--dim); } dd { margin:0; }
+  kbd { font:11px ui-monospace, monospace; border:1px solid var(--line); border-radius:4px; padding:1px 5px; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <canvas id="cv"></canvas>
+  <div class="lock" id="lock">
+    <div class="time" id="clock">9:41</div>
+    <div class="date" id="date"></div>
+    <div class="hint">Locked · press “Screen on” to simulate waking the phone</div>
+  </div>
+  <div class="off hidden" id="off">screen off</div>
+  <button class="unlock hidden" id="unlock">Unlock</button>
+</div>
+
+<div class="panel">
+  <h1>Lock Arcade · prototype</h1>
+  <p>Same 180×320 virtual screen, 60 Hz fixed step and gestures as the Android build. The new games are in the random rotation; the original three are under “Classic”.</p>
+
+  <div class="row">
+    <button class="act primary" id="wake">Screen on</button>
+    <button class="act" id="sleep">Screen off</button>
+  </div>
+
+  <label>Device shape (or drag the phone's bottom-right corner)
+    <select id="device">
+      <option value="9,19.5">Modern phone (19.5:9)</option>
+      <option value="9,21">Tall phone (21:9)</option>
+      <option value="9,16">Older phone (16:9)</option>
+      <option value="9,23">Foldable, folded (23:9)</option>
+      <option value="6,5">Foldable, open (6:5)</option>
+      <option value="3,4">Tablet (4:3 portrait)</option>
+      <option value="19.5,9">Phone in landscape</option>
+      <option value="4,3">Tablet in landscape</option>
+      <option value="custom">Custom size</option>
+    </select>
+  </label>
+
+  <label>Game on next wake
+    <select id="pick">
+      <option value="random">Random, not the last one (as on the phone)</option>
+    </select>
+  </label>
+
+  <div class="row">
+    <button class="act" id="pause">Pause</button>
+    <button class="act" id="restart">Restart</button>
+  </div>
+
+  <dl>
+    <dt>game</dt><dd id="sGame">–</dd>
+    <dt>score</dt><dd id="sScore">–</dd>
+    <dt>best</dt><dd id="sBest">–</dd>
+    <dt>seed</dt><dd id="sSeed">–</dd>
+    <dt>time</dt><dd id="sTime">–</dd>
+    <dt>screen</dt><dd id="sSize">–</dd>
+  </dl>
+
+  <p>Keyboard: <kbd>←↑→↓</kbd> swipe · <kbd>Space</kbd> tap · <kbd>W</kbd> screen on · <kbd>P</kbd> pause</p>
+</div>
+
+<script src="engine.js"></script>
+<script src="classic.js"></script>
+<script src="stack.js"></script>
+<script src="hop.js"></script>
+<script src="dash.js"></script>
+<script src="starfighter.js"></script>
+<script src="circuit.js"></script>
+<script src="tally.js"></script>
+<script src="putt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
