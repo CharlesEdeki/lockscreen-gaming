@@ -25,8 +25,25 @@ jobs:
       - name: Unit tests (engine + games)
         run: gradle :core:engine:test :games:stack:test :games:hop:test :games:dash:test :games:starfighter:test :games:circuit:test :games:tally:test :games:putt:test :games:snake:test :games:bricks:test :games:dodge:test
 
+      # Signs the APK with the shared key from the repository secrets, so it updates an installed copy.
+      # Without the secrets (for example on pull requests from forks) the build uses a throwaway debug key.
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.LOCK_ARCADE_KEYSTORE_BASE64 }}
+        if: env.KEYSTORE_BASE64 != ''
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/lock-arcade.jks"
+          echo "LOCK_ARCADE_KEYSTORE=$RUNNER_TEMP/lock-arcade.jks" >> "$GITHUB_ENV"
+
       - name: Build debug APK
+        env:
+          LOCK_ARCADE_KEYSTORE_PASSWORD: ${{ secrets.LOCK_ARCADE_KEYSTORE_PASSWORD }}
         run: gradle :app:assembleDebug
+
+      - name: Report signing key
+        run: |
+          if [ -n "$LOCK_ARCADE_KEYSTORE" ]; then echo "Signed with the shared Lock Arcade key."
+          else echo "::warning::Signing secrets not set: this APK uses a throwaway debug key and will not update an installed copy."; fi
 
       - uses: actions/upload-artifact@v4
         with:

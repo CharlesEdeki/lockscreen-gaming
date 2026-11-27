@@ -5,6 +5,15 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// One shared signing key, so every new APK updates the installed app instead of conflicting with it
+// (see README, "Signing"). On GitHub it comes from repository secrets; locally from the gitignored
+// signing/ folder. Without either, builds fall back to the default debug key.
+val sharedKeystore: File? = System.getenv("LOCK_ARCADE_KEYSTORE")?.let(::File)
+    ?: rootProject.file("signing/lock-arcade.jks").takeIf { it.exists() }
+val sharedPassword: String? = System.getenv("LOCK_ARCADE_KEYSTORE_PASSWORD")?.takeIf { it.isNotBlank() }
+    ?: rootProject.file("signing/password.txt").takeIf { it.exists() }?.readText()?.trim()
+val useSharedKey = sharedKeystore != null && sharedKeystore.exists() && sharedPassword != null
+
 android {
     namespace = "dev.lsg.lockarcade"
     compileSdk = 35
@@ -12,10 +21,24 @@ android {
         applicationId = "dev.lsg.lockarcade"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        // Each GitHub build gets a higher number, so Android always treats a newer APK as an update.
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
     }
+    signingConfigs {
+        if (useSharedKey) {
+            create("shared") {
+                storeFile = sharedKeystore
+                storePassword = sharedPassword
+                keyAlias = "lockarcade"
+                keyPassword = sharedPassword
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (useSharedKey) signingConfig = signingConfigs.getByName("shared")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

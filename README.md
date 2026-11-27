@@ -47,6 +47,17 @@ Push the repo to GitHub. The workflow in `.github/workflows/build.yml` runs the 
 `app-debug.apk`; download it from the run's "Artifacts" section, copy it to your phone and install it
 (allow "install unknown apps" for your browser/file manager).
 
+## Signing (so new APKs update the installed app)
+
+Android only updates an installed app when the new APK is signed with the same key. Debug builds are signed
+with one shared key so every APK, from GitHub or a local build, installs as an update:
+
+- On GitHub, the workflow reads two repository secrets (Settings > Secrets and variables > Actions):
+  `LOCK_ARCADE_KEYSTORE_BASE64` (the keystore, base64-encoded) and `LOCK_ARCADE_KEYSTORE_PASSWORD`.
+  Without them the build still works, but uses a throwaway key and warns about it.
+- Locally, put `lock-arcade.jks` and `password.txt` in `signing/` (gitignored). Keep a backup of that folder:
+  if the key is lost, the next APK can only be installed after uninstalling the app.
+
 ## Build locally
 
 Needs the Android SDK (Android Studio installs it) and JDK 17+.
