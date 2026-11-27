@@ -28,7 +28,8 @@ class LockGameActivity : Activity() {
         view = gameView
 
         val unlock = Button(this).apply {
-            text = "Unlock"
+            // Also opened from the app's "Play a game now" button, when there is nothing to unlock.
+            text = if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) "Unlock" else "Close"
             setOnClickListener {
                 getSystemService(KeyguardManager::class.java)
                     .requestDismissKeyguard(this@LockGameActivity, null)

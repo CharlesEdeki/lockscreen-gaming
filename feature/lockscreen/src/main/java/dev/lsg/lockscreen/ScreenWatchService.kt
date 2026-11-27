@@ -68,11 +68,13 @@ class ScreenWatchService : Service() {
             startForeground(ID, notification)
         }
         registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_ON))
+        running = true
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
 
     override fun onDestroy() {
+        running = false
         unregisterReceiver(receiver)
         super.onDestroy()
     }
@@ -85,8 +87,32 @@ class ScreenWatchService : Service() {
         private const val LAUNCH_CHANNEL = "lockscreen_launch"
         const val LAUNCH_ID = 2
 
+        // Same file and key the setup screen has always used, so existing installs keep their choice.
+        private const val PREFS = "app"
+        private const val KEY_ENABLED = "enabled"
+
+        /** True while the service is alive in this process. Phone makers' battery savers can kill it. */
+        @Volatile var running = false; private set
+
+        fun isEnabled(context: Context) =
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ENABLED, false)
+
+        fun setEnabled(context: Context, enabled: Boolean) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
+            if (enabled) start(context) else stop(context)
+        }
+
+        /** Starts the service if the user switched games on; safe to call repeatedly. */
+        fun ensureRunning(context: Context) {
+            if (isEnabled(context)) start(context)
+        }
+
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, ScreenWatchService::class.java))
+            try {
+                context.startForegroundService(Intent(context, ScreenWatchService::class.java))
+            } catch (_: Exception) {
+                // Some Android versions refuse a start from the background; the next app open retries.
+            }
         }
 
         fun stop(context: Context) {
