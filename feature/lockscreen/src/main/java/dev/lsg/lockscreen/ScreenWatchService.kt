@@ -180,7 +180,7 @@ class ScreenWatchService : Service() {
         /** Starts the service, or re-posts the PLAY button if it is already running. */
         fun start(context: Context) {
             try {
-                context.startForegroundService(Intent(context, ScreenWatchService::class.java)))
+                context.startForegroundService(Intent(context, ScreenWatchService::class.java))
             } catch (_: Exception) {
                 // Some Android versions refuse a start from the background; the next app open retries.
             }
