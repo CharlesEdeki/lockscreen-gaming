@@ -27,13 +27,13 @@ class MainActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var toggle: Button
-    private lateinit var popupToggle: Button
+    private lateinit var screenToggle: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         status = TextView(this).apply { textSize = 15f; setPadding(0, 16, 0, 24) }
         toggle = button("") { onToggle() }
-        popupToggle = button("") { onPopupToggle() }
+        screenToggle = button("") { onScreenToggle() }
 
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -42,7 +42,7 @@ class MainActivity : Activity() {
             addView(TextView(context).apply { text = "Lock Arcade"; textSize = 28f })
             addView(TextView(context).apply {
                 textSize = 14f
-                text = "Puts a PLAY button on your lock screen. Tap it whenever you like for a quick game."
+                text = "Puts a PLAY button in front of your lock screen. Tap it whenever you like for a quick game."
             })
             addView(status)
             addView(button("Play a game now") {
@@ -50,32 +50,31 @@ class MainActivity : Activity() {
             })
             addView(toggle)
 
-            addView(heading("If the PLAY button doesn't show"))
-            addView(button("1. Allow notifications") {
-                open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-            })
-            addView(button("2. Let it run in the background") {
-                open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
-            })
-            addView(button("3. Auto-start (Infinix, Tecno, Xiaomi…)") { openAutoStart() })
-            addView(button("4. App info: lock screen and pop-ups") { openAppInfo() })
-            addView(note(
-                "The button is a notification, so the phone must show notifications on the lock screen " +
-                    "(Settings > Notifications > Lock screen). On Infinix, Tecno, itel, Xiaomi, Oppo and Vivo, " +
-                    "also do steps 3 and 4: in App info open Permissions (or Other permissions) and allow " +
-                    "\"Show on lock screen\" if you see it. Locking the app in the recent apps screen stops " +
-                    "the battery saver closing it."
-            ))
-
-            addView(heading("Optional: open the game by itself"))
-            addView(note("Instead of the button, the game opens on its own each time you wake the phone."))
-            addView(button("Allow drawing over other apps") {
+            addView(heading("Set up the PLAY screen"))
+            addView(note("When the phone wakes, a PLAY screen shows in front of the lock screen: your clock, " +
+                "a PLAY button and swipe up to unlock. Each step below helps it appear."))
+            addView(button("1. Allow drawing over other apps") {
                 open(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             })
-            if (Build.VERSION.SDK_INT >= 34) addView(button("Allow full-screen notifications") {
+            if (Build.VERSION.SDK_INT >= 34) addView(button("2. Allow full-screen notifications") {
                 open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
             })
-            addView(popupToggle)
+            addView(button("3. Allow notifications") {
+                open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            })
+            addView(button("4. Let it run in the background") {
+                open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+            })
+            addView(button("5. Auto-start (Infinix, Tecno, Xiaomi…)") { openAutoStart() })
+            addView(button("6. App info: pop-ups and lock screen") { openAppInfo() })
+            addView(note(
+                "On Infinix, Tecno, itel, Xiaomi, Oppo and Vivo, steps 5 and 6 matter most: in App info open " +
+                    "Permissions (or Other permissions) and allow \"Display pop-up windows while running in the " +
+                    "background\" and \"Show on lock screen\". Locking the app in the recent apps screen stops " +
+                    "the battery saver closing it. If the phone still blocks the PLAY screen, the PLAY card " +
+                    "in your notifications always works."
+            ))
+            addView(screenToggle)
         }
         setContentView(ScrollView(this).apply { addView(column) })
     }
@@ -144,13 +143,9 @@ class MainActivity : Activity() {
         refreshSoon()
     }
 
-    private fun onPopupToggle() {
-        val on = !ScreenWatchService.isAutoPopup(this)
-        if (on && !Settings.canDrawOverlays(this)) {
-            status.text = "To open the game by itself, first allow drawing over other apps (below).\n\n" + status.text
-            return
-        }
-        ScreenWatchService.setAutoPopup(this, on)
+    private fun onScreenToggle() {
+        val on = !ScreenWatchService.isPlayScreen(this)
+        ScreenWatchService.setPlayScreen(this, on)
         refresh()
     }
 
@@ -161,25 +156,30 @@ class MainActivity : Activity() {
             (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
         val battery = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         val enabled = ScreenWatchService.isEnabled(this)
-        val popup = ScreenWatchService.isAutoPopup(this)
+        val screen = ScreenWatchService.isPlayScreen(this)
+        val overlay = Settings.canDrawOverlays(this)
 
         status.text = buildString {
-            append("PLAY button on the lock screen: ")
+            append("Lock screen games: ")
             append(when {
                 !enabled -> "OFF"
-                !notifications -> "ON, but notifications are blocked (step 1)"
                 ScreenWatchService.running -> "ON"
-                else -> "ON, but the phone stopped it (steps 2 and 3)"
+                else -> "ON, but the phone stopped it (steps 4 and 5)"
             })
-            append("\n\n${mark(notifications)} Notifications allowed")
-            append("\n${mark(battery)} Allowed to run in the background")
-            if (popup) {
-                append("\n\nOpens by itself on wake: ON")
-                append("\n${mark(Settings.canDrawOverlays(this@MainActivity))} Draw over other apps")
-                if (Build.VERSION.SDK_INT >= 34) append("\n${mark(nm.canUseFullScreenIntent())} Full-screen notifications")
+            if (enabled) {
+                append("\nPLAY screen on wake: ")
+                append(when {
+                    !screen -> "OFF (PLAY card in notifications only)"
+                    !overlay -> "needs step 1"
+                    else -> "ON"
+                })
             }
+            append("\n\n${mark(overlay)} Draw over other apps")
+            if (Build.VERSION.SDK_INT >= 34) append("\n${mark(nm.canUseFullScreenIntent())} Full-screen notifications")
+            append("\n${mark(notifications)} Notifications")
+            append("\n${mark(battery)} Allowed to run in the background")
         }
-        toggle.text = if (enabled) "Turn the PLAY button off" else "Turn the PLAY button on"
-        popupToggle.text = if (popup) "Stop opening by itself (use the PLAY button)" else "Open the game by itself"
+        toggle.text = if (enabled) "Turn lock screen games off" else "Turn lock screen games on"
+        screenToggle.text = if (screen) "Use only the PLAY card in notifications" else "Show the PLAY screen when the phone wakes"
     }
 }

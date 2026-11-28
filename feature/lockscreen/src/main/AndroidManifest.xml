@@ -20,6 +20,17 @@
             android:turnScreenOn="true"
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
+        <!-- The PLAY screen in front of the lock screen: wallpaper, clock and a PLAY button. -->
+        <activity
+            android:name=".LockFaceActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:taskAffinity="dev.lsg.lockscreen.face"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Wallpaper.NoTitleBar" />
+
         <service
             android:name=".ScreenWatchService"
             android:exported="false"

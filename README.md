@@ -1,6 +1,6 @@
 # Lock Arcade
 
-Puts a PLAY button on your Android lock screen (as a notification). Tapping it opens a random retro mini-game over the lock screen, so the player decides when to play. An optional setting opens the game by itself each time the screen turns on instead.
+When the phone wakes, shows a PLAY screen in front of the Android lock screen: your wallpaper, the clock and a big PLAY button. Tap PLAY for a random retro mini-game, or swipe up to unlock as usual. A PLAY card in the notifications is the fallback on phones that block the PLAY screen.
 
 ## Layout
 
@@ -8,7 +8,7 @@ Puts a PLAY button on your Android lock screen (as a notification). Tapping it o
 |---|---|---|
 | `core:engine` | pure Kotlin/JVM | `Game` interface, fixed-timestep `GameRunner`, gestures, `GameCatalog`, `Juice` particles, adaptive `Screen` |
 | `games:*` | pure Kotlin/JVM | One module per game; no Android dependencies, unit-tested on the JVM |
-| `feature:lockscreen` | Android library | `GameView` renderer, `LockGameActivity`, `ScreenWatchService` |
+| `feature:lockscreen` | Android library | `GameView` renderer, `LockFaceActivity` (PLAY screen), `LockGameActivity`, `ScreenWatchService` |
 | `app` | Android app | Setup screen and the catalog wiring (`ArcadeApp`) |
 | `prototype/` | plain HTML/JS | Browser copy of the engine and every game, for playing and tuning while building |
 

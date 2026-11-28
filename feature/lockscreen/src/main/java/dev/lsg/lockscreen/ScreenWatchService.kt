@@ -18,12 +18,12 @@ import android.provider.Settings
 import dev.lsg.engine.Palette
 
 /**
- * Foreground service whose notification is the PLAY button on the lock screen: tapping it opens
- * [LockGameActivity] over the keyguard, so the player decides when to play. Each time the screen
- * turns on the button gets a fresh line (and comes back if it was swiped away).
+ * Foreground service that listens for the screen turning on while locked. It then shows the PLAY
+ * screen ([LockFaceActivity]) in front of the lock screen, using the "draw over other apps"
+ * exemption and a full-screen-intent notification; the player taps PLAY to start a game.
  *
- * Optional "auto pop-up" mode instead opens the game straight away when the screen turns on while
- * locked, using the "draw over other apps" exemption and a full-screen-intent notification.
+ * Its own notification is a PLAY card too: a fallback for phones that block the PLAY screen.
+ * Each wake gives it a fresh line (and brings it back if it was swiped away).
  */
 class ScreenWatchService : Service() {
 
@@ -32,7 +32,8 @@ class ScreenWatchService : Service() {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (!getSystemService(KeyguardManager::class.java).isKeyguardLocked) return
-            if (isAutoPopup(context)) popUp(context) else showPlayButton(next = true)
+            showPlayButton(next = true)
+            if (isPlayScreen(context)) showPlayScreen(context)
         }
     }
 
@@ -51,7 +52,7 @@ class ScreenWatchService : Service() {
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(LAUNCH_CHANNEL, "Game pop-up", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(LAUNCH_CHANNEL, "PLAY screen", NotificationManager.IMPORTANCE_HIGH)
         )
         line = (0 until LINES.size).random()
         goForeground()
@@ -89,17 +90,17 @@ class ScreenWatchService : Service() {
         getSystemService(NotificationManager::class.java).notify(ID, playNotification())
     }
 
-    private fun popUp(context: Context) {
-        val launch = Intent(context, LockGameActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    private fun showPlayScreen(context: Context) {
+        val launch = Intent(context, LockFaceActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         // Route 1: direct launch (works where the overlay exemption is honoured).
         if (Settings.canDrawOverlays(context)) {
             try { context.startActivity(launch) } catch (_: Exception) {}
         }
         // Route 2: full-screen-intent notification, the sanctioned way to appear over the keyguard.
-        val pending = gameIntent(context, REQ_POPUP)
+        val pending = PendingIntent.getActivity(context, REQ_POPUP, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(context, LAUNCH_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("Play a quick game")
+            .setContentTitle("Tap to play a quick game")
             .setCategory(Notification.CATEGORY_ALARM)
             .setFullScreenIntent(pending, true)
             .setContentIntent(pending)
@@ -151,7 +152,7 @@ class ScreenWatchService : Service() {
         // Same file and key the setup screen has always used, so existing installs keep their choice.
         private const val PREFS = "app"
         private const val KEY_ENABLED = "enabled"
-        private const val KEY_AUTO_POPUP = "auto_popup"
+        private const val KEY_PLAY_SCREEN = "play_screen"
 
         /** True while the service is alive in this process. Phone makers' battery savers can kill it. */
         @Volatile var running = false; private set
@@ -165,12 +166,14 @@ class ScreenWatchService : Service() {
             if (enabled) start(context) else stop(context)
         }
 
-        /** Off by default: the PLAY button lets the player choose. On, the game opens by itself on wake. */
-        fun isAutoPopup(context: Context) = prefs(context).getBoolean(KEY_AUTO_POPUP, false)
+        /** On by default: the PLAY screen in front of the lock screen on wake. Off, only the PLAY card. */
+        fun isPlayScreen(context: Context) = prefs(context).getBoolean(KEY_PLAY_SCREEN, true)
 
-        fun setAutoPopup(context: Context, on: Boolean) {
-            prefs(context).edit().putBoolean(KEY_AUTO_POPUP, on).apply()
+        fun setPlayScreen(context: Context, on: Boolean) {
+            prefs(context).edit().putBoolean(KEY_PLAY_SCREEN, on).apply()
         }
+
+        fun randomLine() = LINES.random()
 
         /** Starts the service if the user switched games on; safe to call repeatedly. */
         fun ensureRunning(context: Context) {

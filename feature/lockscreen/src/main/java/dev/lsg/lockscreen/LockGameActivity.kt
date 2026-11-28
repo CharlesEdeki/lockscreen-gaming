@@ -8,6 +8,7 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
+import dev.lsg.engine.GameInfo
 
 /** Shown over the keyguard. Picks a random game (never the same one twice in a row) each launch. */
 class LockGameActivity : Activity() {
@@ -20,9 +21,9 @@ class LockGameActivity : Activity() {
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val info = LockScreenGames.catalog.pickRandom(excludeId = prefs.getString(KEY_LAST, null))
-        prefs.edit().putString(KEY_LAST, info.id).apply()
+        // The PLAY screen already chose (and showed) the game; otherwise pick one now.
+        val chosen = intent.getStringExtra(EXTRA_GAME)
+        val info = LockScreenGames.catalog.games.find { it.id == chosen } ?: pickNext(this)
 
         val gameView = GameView(this, info)
         view = gameView
@@ -55,8 +56,17 @@ class LockGameActivity : Activity() {
     }
     override fun onPause() { view?.pause(); super.onPause() }
 
-    private companion object {
-        const val PREFS = "lockscreen_games"
-        const val KEY_LAST = "last_game"
+    companion object {
+        const val EXTRA_GAME = "dev.lsg.lockscreen.GAME"
+        private const val PREFS = "lockscreen_games"
+        private const val KEY_LAST = "last_game"
+
+        /** A random game, never the same one twice in a row. */
+        fun pickNext(context: Context): GameInfo {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val info = LockScreenGames.catalog.pickRandom(excludeId = prefs.getString(KEY_LAST, null))
+            prefs.edit().putString(KEY_LAST, info.id).apply()
+            return info
+        }
     }
 }
