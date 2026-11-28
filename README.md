@@ -1,6 +1,6 @@
 # Lock Arcade
 
-Plays a random retro mini-game over your Android lock screen when the screen turns on.
+Puts a PLAY button on your Android lock screen (as a notification). Tapping it opens a random retro mini-game over the lock screen, so the player decides when to play. An optional setting opens the game by itself each time the screen turns on instead.
 
 ## Layout
 
